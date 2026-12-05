@@ -89,9 +89,16 @@ On arm64 Termux with Android 11 (API 30) or newer, download `libtinymesa.so`
 into Termux's library directory. The Android build includes NIR and
 IR3/freedreno, but not NAK or LLVMpipe.
 
+For Mesa 25.2.7:
+
 ```sh
 curl -fL "https://github.com/tinygrad/tinymesa/releases/download/android/libtinymesa-mesa-25.2.7-android-arm64-v8a.so" \
   -o "$PREFIX/lib/libtinymesa.so"
 ```
 
-For Mesa 26.2.5, use `libtinymesa-mesa-26.2.5-android-arm64-v8a.so` in the URL.
+For Mesa 26.2.5:
+
+```sh
+curl -fL "https://github.com/tinygrad/tinymesa/releases/download/android/libtinymesa-mesa-26.2.5-android-arm64-v8a.so" \
+  -o "$PREFIX/lib/libtinymesa.so"
+```
