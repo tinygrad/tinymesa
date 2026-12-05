@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, ubuntu-22.04-arm, macos-14, android ]
+        os: [ ubuntu-22.04, ubuntu-22.04-arm, macos-15, android ]
         tag: [ mesa-25.2.7, mesa-26.2.5 ]
     steps:
       - name: Checkout repository
@@ -96,6 +96,7 @@ jobs:
         run: |
           cd ${{ github.workspace }}/mesa
           export CLANG_PATH=$(which clang-20)
+          if [[ "$RUNNER_OS" == macOS ]]; then export MACOSX_DEPLOYMENT_TARGET=14.0; fi
           meson setup build/ -Db_staticpic=true -Dgallium-drivers=llvmpipe -Dplatforms="[]" -Dglx=disabled -Dvulkan-drivers=swrast,nouveau,freedreno -Dopengl=false -Degl=disabled -Dgbm=disabled -Dvideo-codecs="[]"
           meson compile -C build tinymesa tinymesa_cpu
       - name: Build mesa (Android)
