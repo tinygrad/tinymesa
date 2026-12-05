@@ -74,8 +74,6 @@ jobs:
   tinymesa:
     name: Build tinymesa ${{ matrix.tag }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os == 'android' && 'ubuntu-22.04' || matrix.os }}
-    permissions:
-      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -107,6 +105,7 @@ jobs:
           cd ${{ github.workspace }}/mesa
           meson setup build/ --cross-file=../android.ini -Db_staticpic=true -Dplatforms=android -Dplatform-sdk-version=30 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Dgallium-drivers="[]" -Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl -Dllvm=disabled -Dshader-cache=disabled -Dzstd=disabled -Dzlib=disabled -Dopengl=false -Degl=disabled -Dgbm=disabled -Dvideo-codecs="[]"
           meson compile -C build tinymesa
+          cp build/src/tinymesa/libtinymesa.so ${{ github.workspace }}/libtinymesa-${{ matrix.tag }}-android-arm64-v8a.so
       - name: Polyfill glibc
         if: runner.os == 'Linux' && matrix.os != 'android'
         run: |
@@ -138,17 +137,28 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tinymesa-${{ matrix.tag }}-android-arm64-v8a
-          path: mesa/build/src/tinymesa/libtinymesa.so
-      - name: Attach Android library to GitHub release
-        if: matrix.os == 'android' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+          path: libtinymesa-${{ matrix.tag }}-android-arm64-v8a.so
+  release-android:
+    name: Release Android library
+    runs-on: ubuntu-22.04
+    needs: tinymesa
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: android
+          pattern: tinymesa-*-android-arm64-v8a
+          merge-multiple: true
+      - name: Create release
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp mesa/build/src/tinymesa/libtinymesa.so libtinymesa-${{ matrix.tag }}-android-arm64-v8a.so
-          gh release view android > /dev/null 2>&1 ||
-            gh release create android --target "$GITHUB_SHA" --title "Android arm64" --notes "Updated on tinymesa version releases." --latest=false ||
-            gh release view android > /dev/null 2>&1
-          gh release upload android libtinymesa-${{ matrix.tag }}-android-arm64-v8a.so --clobber
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" android/* --title "$GITHUB_REF_NAME"
   release:
     name: Release tinymesa
     runs-on: ubuntu-22.04
